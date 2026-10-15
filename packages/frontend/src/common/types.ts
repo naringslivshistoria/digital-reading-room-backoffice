@@ -39,6 +39,7 @@ interface User {
   series: string | null
   groups: string | string[] | null
   notes: string | null
+  platforms?: string[]
 }
 
 interface ImportLevel {

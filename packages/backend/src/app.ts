@@ -26,7 +26,13 @@ authRoutes(publicRouter)
 app.use(publicRouter.routes())
 
 // Unprotected routes above this line, protected by login below
-app.use(jwt({ secret: config.auth.secret, cookie: 'readingroom' }))
+app.use(
+  jwt({
+    secret: config.auth.secret,
+    cookie: 'readingroom',
+    algorithms: ['HS256'],
+  })
+)
 
 app.use(api.routes())
 

@@ -1,4 +1,4 @@
-import knex from 'knex'
+import knex, { Knex } from 'knex'
 import config from '../../../common/config'
 import { User } from '../../../common/types'
 import axios from 'axios'
@@ -17,6 +17,43 @@ const db = knex({
   },
 })
 
+// Platforms a user can have access to (table user_platforms, the
+// migration lives in digital-reading-room/packages/reading-room-search).
+const PLATFORMS = ['readingroom', 'foretagskallan']
+
+const platformsColumn = () =>
+  db.raw(
+    `coalesce((select json_agg(up.platform order by up.platform) from user_platforms up where up.user_id = users.id), '[]'::json) as platforms`
+  )
+
+const parsePlatforms = (value: unknown): string[] | undefined => {
+  if (value === undefined || value === null) return undefined
+  if (
+    !Array.isArray(value) ||
+    value.some((platform) => !PLATFORMS.includes(platform))
+  ) {
+    throw new Error('Invalid platforms')
+  }
+  return [...new Set(value as string[])]
+}
+
+const setPlatforms = async (
+  trx: Knex.Transaction,
+  userId: string,
+  platforms: string[]
+) => {
+  await trx('user_platforms')
+    .where('user_id', userId)
+    .whereNotIn('platform', platforms)
+    .delete()
+  if (platforms.length > 0) {
+    await trx('user_platforms')
+      .insert(platforms.map((platform) => ({ user_id: userId, platform })))
+      .onConflict(['user_id', 'platform'])
+      .ignore()
+  }
+}
+
 const getUsers = async () => {
   const rows = await db
     .select(
@@ -32,7 +69,8 @@ const getUsers = async () => {
       'volumes',
       'role',
       'groups',
-      'notes'
+      'notes',
+      platformsColumn()
     )
     .from<User>('users')
     .orderBy('username')
@@ -55,7 +93,8 @@ const getUser = async (id: string) => {
       'volumes',
       'role',
       'groups',
-      'notes'
+      'notes',
+      platformsColumn()
     )
     .from<User>('users')
     .where('id', id)
@@ -64,7 +103,8 @@ const getUser = async (id: string) => {
 
 const updateUser = async (user: User) => {
   let id: string
-  const { password, ...userWithoutPassword } = user
+  const { password, platforms: rawPlatforms, ...userWithoutPassword } = user
+  const platforms = parsePlatforms(rawPlatforms)
 
   if (password) {
     const saltAndHash = await hash.createSaltAndHash(password)
@@ -74,10 +114,21 @@ const updateUser = async (user: User) => {
 
   if (user.id) {
     id = user.id
-    await db('users').update(userWithoutPassword).where('id', id)
+    await db.transaction(async (trx) => {
+      await trx('users').update(userWithoutPassword).where('id', id)
+      if (platforms) await setPlatforms(trx, id, platforms)
+    })
   } else {
     try {
-      id = await db('users').insert(userWithoutPassword).returning('id')
+      id = await db.transaction(async (trx) => {
+        const inserted = await trx('users')
+          .insert(userWithoutPassword)
+          .returning('id')
+        const newId: string = inserted[0]?.id ?? inserted[0]
+        // New users get the reading room unless told otherwise, as before.
+        await setPlatforms(trx, newId, platforms ?? ['readingroom'])
+        return newId
+      })
     } catch (error: unknown) {
       if (!(error instanceof Error)) {
         throw error

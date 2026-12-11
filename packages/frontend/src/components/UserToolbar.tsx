@@ -87,6 +87,7 @@ const UserToolbar = ({
             username: '',
             role: 'User',
             depositors: 'Föreningen Stockholms Företagsminnen',
+            platforms: ['readingroom'],
           },
           allGroups,
         }}

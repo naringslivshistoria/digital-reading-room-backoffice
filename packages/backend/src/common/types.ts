@@ -35,6 +35,7 @@ interface User {
   documentIds: string | null
   role: Role | null
   groups: string | string[] | null
+  platforms?: string[]
 }
 
 interface ImportLevel {

@@ -45,6 +45,11 @@ import {
   hasClipboardPermissions,
 } from '../../common/util/userPermissionsClipboard'
 
+const platformOptions = [
+  { value: 'readingroom', label: 'Digitala läsesalen' },
+  { value: 'foretagskallan', label: 'Företagskällan' },
+]
+
 export const UserEdit = () => {
   useIsLoggedIn()
   const location = useLocation()
@@ -258,6 +263,16 @@ export const UserEdit = () => {
   }
 
   const depositorOptions = useFieldOptions('depositor')
+
+  const handlePlatformChange = (platform: string, checked: boolean) => {
+    const current = editUser.platforms ?? []
+    setEditUser({
+      ...editUser,
+      platforms: checked
+        ? [...current.filter((p) => p !== platform), platform]
+        : current.filter((p) => p !== platform),
+    })
+  }
 
   const handleGroupsChange = (event: any, newValue: string[]) => {
     const validGroups = newValue
@@ -503,6 +518,34 @@ export const UserEdit = () => {
                   <MenuItem value="Admin">Administratör</MenuItem>
                 </Select>
               </FormControl>
+            </Grid>
+            <Grid
+              item
+              xs={12}
+              sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
+            >
+              <Typography variant="h3">Plattformar</Typography>
+              <Tooltip
+                title="Vilka tjänster användaren kan logga in i. Rättigheterna nedan gäller i alla valda tjänster."
+                placement="right"
+              >
+                <InfoIcon color="action" />
+              </Tooltip>
+            </Grid>
+            <Grid item xs={12}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                {platformOptions.map((option) => (
+                  <FormControlLabel
+                    key={option.value}
+                    control={<Checkbox id={`platform-${option.value}`} />}
+                    label={option.label}
+                    checked={(editUser.platforms ?? []).includes(option.value)}
+                    onChange={(event, checked: boolean) =>
+                      handlePlatformChange(option.value, checked)
+                    }
+                  />
+                ))}
+              </Box>
             </Grid>
             <Grid
               item

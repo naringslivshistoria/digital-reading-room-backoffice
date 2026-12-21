@@ -1,21 +1,24 @@
-# Digital Reading Room Backoffice
+# Digital Reading Room Backoffice: frontend
 
-## Setup
-
-```
-1. Install nvm
-2. nvm install
-3. nvm use
-4. npm install
-5. npm run dev
-```
-
-## Run tests
-
-## Run tests
-
-`npm run test` to run tests
+React admin UI for the backoffice, built with Vite and MUI.
 
 ## Prerequisites
 
-This application needs its backend counterpart (packages/backend in this repo) running
+The backend (`packages/backend` in this repo) must be running on port 7001. The dev server proxies `/api` to it.
+
+## Setup
+
+```bash
+nvm install && nvm use
+pnpm install
+pnpm dev
+```
+
+Then open http://localhost:7000.
+
+## Lint and test
+
+```bash
+pnpm lint
+pnpm test
+```

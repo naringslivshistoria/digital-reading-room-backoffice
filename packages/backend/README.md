@@ -1,29 +1,38 @@
-# Introduction
+# Digital Reading Room Backoffice: backend
 
-Backend for the backoffice for Digital Reading Room.
-The frontend is packages/frontend in this repo.
+Koa API for the backoffice. The frontend is `packages/frontend` in this repo.
 
-## Installation
+## Prerequisites
 
-1. Make a copy of .env.template, call it .env
-2. Fill out values in .env. (see below)
-3. Install nvm
-4. Install required version of node: `nvm install`
-5. Use required version of node `nvm use`
-6. Install packages: `npm install`
+Postgres and Elasticsearch, started from the main repo:
+
+```bash
+cd ../../../digital-reading-room
+docker compose up postgres elasticsearch
+```
+
+## Setup
+
+1. Copy the example env file: `cp .env.example .env`
+2. Adjust the values in `.env` if your setup differs from the defaults
+3. `nvm install && nvm use`
+4. `pnpm install`
 
 ## Development
 
-Start the development server: `npm run dev`
+```bash
+pnpm dev
+```
 
-Note: You need to have XYZ running for this application to work.
+The API listens on http://localhost:7001.
 
-## Run tests
+## Configuration
 
-'''
-npm run test
-'''
+Config is read with `@iteam/config` from `.env`, environment variables and an optional `config.json`. Defaults are in `src/common/config.ts`. Nested keys use a double underscore, for example `POSTGRES__HOST` or `ELASTIC_SEARCH__URL`. See `.env.example` for the variables you usually set locally.
 
-## Env
+## Lint and test
 
-- template .env here
+```bash
+pnpm lint
+pnpm test
+```
